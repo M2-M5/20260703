@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LogStream // Secure Log Management & Auditing</title>
+  <meta name="description" content="A premium secure dashboard for logging events and tracking real-time data changes with built-in audit trails.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js"></script>
+</head>
+<body>
+  <!-- Loading Spinner -->
+  <div id="loadingOverlay" class="loading-overlay">
+    <div class="spinner-container">
+      <div class="premium-spinner"></div>
+      <p class="spinner-text">Syncing with database...</p>
+    </div>
+  </div>
+
+  <!-- ====== AUTH VIEW ====== -->
+  <div id="authView" class="view">
+    <div class="auth-container">
+      <div class="auth-glow"></div>
+      <div class="auth-card">
+        <div class="auth-header">
+          <div class="brand-logo">
+            <span class="logo-icon">⚡</span>
+            <span class="logo-text">LogStream</span>
+          </div>
+          <p class="auth-subtitle">Track, query, and audit logs securely in real-time</p>
+        </div>
+
+        <div class="auth-tabs">
+          <button id="signInTabBtn" class="tab active" data-tab="login">Sign In</button>
+          <button id="signUpTabBtn" class="tab" data-tab="signup">Create Account</button>
+        </div>
+
+        <!-- Login Form -->
+        <form id="loginForm" class="auth-form active">
+          <div class="input-group">
+            <label for="loginEmail">Email Address</label>
+            <input type="email" id="loginEmail" placeholder="name@company.com" required autocomplete="email">
+          </div>
+          <div class="input-group">
+            <label for="loginPassword">Password</label>
+            <input type="password" id="loginPassword" placeholder="••••••••" required autocomplete="current-password">
+          </div>
+          <div class="options-row">
+            <button type="button" class="link-btn" id="forgotBtn">Forgot password?</button>
+          </div>
+          <button type="submit" id="loginSubmitBtn" class="btn-primary">Sign In</button>
+          <p id="loginError" class="form-error"></p>
+        </form>
+
+        <!-- Signup Form -->
+        <form id="signupForm" class="auth-form">
+          <div class="input-group">
+            <label for="signupEmail">Email Address</label>
+            <input type="email" id="signupEmail" placeholder="name@company.com" required autocomplete="email">
+          </div>
+          <div class="input-group">
+            <label for="signupPassword">Password</label>
+            <input type="password" id="signupPassword" placeholder="At least 6 characters" required minlength="6" autocomplete="new-password">
+          </div>
+          <button type="submit" id="signupSubmitBtn" class="btn-primary">Create Account</button>
+          <p id="signupError" class="form-error"></p>
+        </form>
+
+        <!-- Forgot Password Form -->
+        <form id="forgotForm" class="auth-form">
+          <p class="form-info">Enter your registered email and we'll send you a password reset link.</p>
+          <div class="input-group">
+            <label for="forgotEmail">Email Address</label>
+            <input type="email" id="forgotEmail" placeholder="name@company.com" required autocomplete="email">
+          </div>
+          <button type="submit" id="forgotSubmitBtn" class="btn-primary">Send Reset Link</button>
+          <button type="button" class="btn-secondary" id="backToLoginBtn">Back to Sign In</button>
+          <p id="forgotError" class="form-error"></p>
+          <p id="forgotSuccess" class="form-success"></p>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====== VERIFICATION VIEW ====== -->
+  <div id="verificationView" class="view">
+    <div class="auth-container">
+      <div class="auth-glow"></div>
+      <div class="auth-card verification-card">
+        <div class="verification-icon">✉️</div>
+        <h2>Verify your email</h2>
+        <p>We've sent a verification link to your email address.</p>
+        <p class="verification-hint">Please click the link in the email to confirm your account and activate your logs.</p>
+        <button class="btn-primary" id="goToSignInBtn">Go to Sign In</button>
+        <button class="btn-secondary" id="resendVerificationBtn">Resend Email</button>
+        <p id="resendMsg" class="form-success"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====== DASHBOARD VIEW ====== -->
+  <div id="dashboardView" class="view">
+    <nav class="dashboard-nav">
+      <div class="nav-container">
+        <div class="nav-left">
+          <div class="brand-logo">
+            <span class="logo-icon">⚡</span>
+            <span class="logo-text">LogStream</span>
+          </div>
+        </div>
+        <div class="nav-right">
+          <div class="user-badge">
+            <span class="user-avatar" id="userAvatar">U</span>
+            <span class="nav-email" id="navEmail">loading@user.com</span>
+          </div>
+          <button class="btn-outline" id="logoutBtn">Logout</button>
+        </div>
+      </div>
+    </nav>
+
+    <main class="dashboard-main">
+      <div class="dashboard-glow"></div>
+      
+      <!-- Top Action Bar -->
+      <div class="dashboard-header">
+        <div class="header-text">
+          <h1>Events Registry</h1>
+          <p class="header-subtitle">Real-time log tracking, creation, and state auditing</p>
+        </div>
+        <button class="btn-primary glow-btn" id="addLogBtn">
+          <span class="btn-icon">+</span> New Log Entry
+        </button>
+      </div>
+
+      <!-- Filters & Search -->
+      <div class="search-filter-bar">
+        <div class="search-wrapper">
+          <span class="search-icon">🔍</span>
+          <input type="text" id="searchInput" placeholder="Search logs by title or details...">
+        </div>
+        <div class="filter-wrapper">
+          <span class="filter-label">Sort:</span>
+          <select id="sortSelect" class="custom-select">
+            <option value="newest">Newest First</option>
+            <option value="oldest">Oldest First</option>
+            <option value="alphabetical">Title (A-Z)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Logs Display Area -->
+      <div id="logsContainer">
+        <div id="emptyState" class="empty-state">
+          <div class="empty-icon">📂</div>
+          <h3>No events recorded</h3>
+          <p>Get started by creating your first secure audit log entry.</p>
+          <button class="btn-primary" id="emptyStateAddBtn">+ Add First Log</button>
+        </div>
+        <div id="logsList" class="logs-list"></div>
+      </div>
+    </main>
+  </div>
+
+  <!-- ====== LOG MODAL (Add/Edit) ====== -->
+  <div id="logModal" class="modal-overlay">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="modalTitle">Create Log Entry</h2>
+        <button class="modal-close" id="modalCloseBtn" aria-label="Close">&times;</button>
+      </div>
+      <form id="logForm">
+        <input type="hidden" id="logId">
+        <div class="input-group">
+          <label for="logTitle">Log Title</label>
+          <input type="text" id="logTitle" placeholder="e.g., Database migration completed" required>
+        </div>
+        <div class="input-group">
+          <label for="logDescription">Detailed Description</label>
+          <textarea id="logDescription" placeholder="Enter log payload, parameters, or details..." rows="5"></textarea>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn-secondary" id="modalCancelBtn">Cancel</button>
+          <button type="submit" class="btn-primary" id="modalSaveBtn">Save Entry</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ====== AUDIT TRANSITIONS PANEL (Timeline Drawer) ====== -->
+  <div id="transitionPanel" class="side-panel-overlay">
+    <div class="side-panel">
+      <div class="panel-header">
+        <div class="panel-header-content">
+          <h2>Audit Trail History</h2>
+          <p class="panel-subtitle" id="transitionLogTitle">Log: loading...</p>
+        </div>
+        <button class="modal-close" id="transitionCloseBtn" aria-label="Close Panel">&times;</button>
+      </div>
+      <div class="panel-body">
+        <div class="timeline-container" id="transitionsBody">
+          <!-- Populated dynamically with timeline items -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====== CONFIRM DELETE MODAL ====== -->
+  <div id="confirmModal" class="modal-overlay">
+    <div class="modal confirm-modal">
+      <div class="modal-header">
+        <h2>Delete Event Record?</h2>
+      </div>
+      <p class="confirm-message">Are you absolutely sure you want to delete this log entry? This operation will append a delete event to the audit trail and remove the log record.</p>
+      <div class="modal-actions">
+        <button class="btn-secondary" id="confirmCancelBtn">Keep Record</button>
+        <button class="btn-danger" id="confirmDeleteBtn">Delete Permanently</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====== TOAST ====== -->
+  <div id="toast" class="toast"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
